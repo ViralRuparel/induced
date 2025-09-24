@@ -1,0 +1,94 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  chats     Chat[]
+}
+
+model Chat {
+  id        String    @id @default(cuid())
+  createdAt DateTime  @default(now())
+  title     String?
+  userId    String?
+  user      User?     @relation(fields: [userId], references: [id])
+  messages  Message[]
+  files     File[]
+  chunks    Chunk[]
+}
+
+model Message {
+  id        String     @id @default(cuid())
+  createdAt DateTime   @default(now())
+  role      String // 'user' | 'assistant' | 'system'
+  content   String
+  chatId    String
+  chat      Chat       @relation(fields: [chatId], references: [id])
+  citations Citation[]
+}
+
+model File {
+  id          String   @id @default(cuid())
+  createdAt   DateTime @default(now())
+  filename    String
+  mimeType    String
+  ext         String
+  storagePath String
+  pageCount   Int?
+  chatId      String
+  chat        Chat     @relation(fields: [chatId], references: [id])
+  chunks      Chunk[]
+
+  @@index([chatId])
+}
+
+model Chunk {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  fileId    String
+  file      File     @relation(fields: [fileId], references: [id])
+  chatId    String
+  chat      Chat     @relation(fields: [chatId], references: [id])
+
+  embedding Float[]
+
+  page Int?
+
+  content String
+
+  startChar Int?
+  endChar   Int?
+  citations Citation[]
+
+  @@index([fileId])
+  @@index([chatId])
+  @@index([fileId, page])
+}
+
+model Citation {
+  id        String  @id @default(cuid())
+  messageId String
+  message   Message @relation(fields: [messageId], references: [id])
+  chunkId   String
+  chunk     Chunk   @relation(fields: [chunkId], references: [id])
+
+  index Int
+
+  quote String?
+
+  createdAt DateTime @default(now())
+}
